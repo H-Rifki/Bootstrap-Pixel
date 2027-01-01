@@ -25,6 +25,26 @@ Select **Hornet Logo** to switch back while keeping the custom image. **Remove I
 
 ## Install over SSH
 
+For direct installation, paste the following block into a root SSH session. The router fetches the [public installer](https://github.com/H-Rifki/Bootstrap-Pixel-Installer) over HTTPS and checks the pinned SHA-256 before running it. No manual transfer or GitHub login is required. This command targets the published 1.0.0-1 package.
+
+```sh
+(
+set -e
+f=$(mktemp /tmp/pixel.XXXXXX)
+trap 'rm -f "$f"' EXIT
+url=https://raw.githubusercontent.com/H-Rifki/Bootstrap-Pixel-Installer/main/Bootstrap-Pixel-SSH.sh
+if command -v wget >/dev/null; then
+  wget -O "$f" "$url"
+else
+  curl -fL "$url" -o "$f"
+fi
+echo "acff974080ee0d7c6270059bd6518df16963fa43d3c00718c72eeb07f576cc25  $f" | sha256sum -c -
+sh "$f"
+)
+```
+
+### Offline installation
+
 Download the **Bootstrap-Pixel** artifact from the [latest successful main build](https://github.com/H-Rifki/Bootstrap-Pixel/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess). Sign in with repository access. Unzip on your phone or computer and copy only **Bootstrap-Pixel-SSH.sh** to **/tmp/** on the router using SCP or a file manager. Transfer it as a binary file. Do not paste its contents or open it in a text editor.
 
 Connect as root. Run this optional check first.

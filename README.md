@@ -38,7 +38,7 @@ if command -v wget >/dev/null; then
 else
   curl -fL "$url" -o "$f"
 fi
-echo "acff974080ee0d7c6270059bd6518df16963fa43d3c00718c72eeb07f576cc25  $f" | sha256sum -c -
+echo "31788e292236483f033ca460aff851878d391b84aaad612a6b9414002981af38  $f" | sha256sum -c -
 sh "$f"
 )
 ```
@@ -65,6 +65,8 @@ The installer checks which package database owns luci-base, verifies the selecte
 | --- | --- | --- |
 | apk | OpenWrt APK | `apk add --no-network --allow-untrusted` with the local package |
 | opkg | IPK | `opkg install` with the local package |
+
+If APK reports errors, the installer compares installed file and script flags with an independent no-change simulation. It only accepts matching historical errors for a single new theme install and checks the flags again after installation. It does not repair existing packages.
 
 The APK is unsigned. The installer limits the unsigned package option to the offline APK operation and simulates it first. It never changes repository keys or package manager settings. The opkg preflight checks the files and prerequisites only.
 

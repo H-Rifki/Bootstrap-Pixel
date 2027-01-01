@@ -11,7 +11,7 @@ echo template > "$tmp/themes/bootstrap-pixel/header.ut"
 # Keep the generated payload offsets intact while redirecting the template path.
 old=/usr/share/ucode/luci/template/themes
 new=$tmp/themes
-dd if=dist/Bootstrap-Pixel-SSH.sh bs=8192 count=1 2>/dev/null | sed "s|^templates=$old$|templates=$new|" > "$tmp/test.sh"
+dd if=dist/Bootstrap-Pixel-SSH.sh bs=8192 count=1 2>/dev/null | sed "s|^templates=$old$|templates=$new|;s|/lib/apk/db/installed /usr/lib/apk/db/installed|$tmp/db|" > "$tmp/test.sh"
 size=$(wc -c < "$tmp/test.sh")
 printf "%*s" "$((8192-size))" "" >> "$tmp/test.sh"
 dd if=dist/Bootstrap-Pixel-SSH.sh bs=8192 skip=1 2>/dev/null >> "$tmp/test.sh"
@@ -24,6 +24,21 @@ case "${0##*/}" in
     apk)
         [ "$PM" = apk ] || exit 1
         [ "$1" = info ] && exit 0
+        if [ -n "$SCENARIO" ]; then
+            if [ "$3" = --simulate ]; then
+                [ "$SCENARIO" != mismatch ] || exit 0
+            else
+                echo "(1/1) Installing luci-theme-bootstrap-pixel (1.0.0-r1)"
+                [ "$SCENARIO" != extra ] || echo "ERROR: new failure"
+                if [ "$4" != --simulate ]; then
+                    echo apk > "$tmp/result"
+                    [ "$SCENARIO" != changed ] || echo 'P:bad' >> "$tmp/db" && :
+                    if [ "$SCENARIO" = changed ]; then echo 'f:f' >> "$tmp/db"; fi
+                fi
+            fi
+            echo '15 errors; 140.5 MiB in 221 packages'
+            exit 15
+        fi
         [ "$1" = add ] && [ "$2" = --no-network ] && [ "$3" = --allow-untrusted ] || exit 1
         [ "$4" = --simulate ] && exit 0
         cmp "$4" dist/*.apk && echo apk > "$tmp/result";;
@@ -44,6 +59,19 @@ for PM in apk opkg; do
     test "$(cat "$tmp/result")" = "$PM"
     rm "$tmp/result"
 done
+awk 'BEGIN{for(i=1;i<=15;i++)print "P:old" i "\nf:s\n"}' > "$tmp/db"
+PM=apk SCENARIO=existing sh "$tmp/test.sh" --check
+test ! -e "$tmp/result"
+PM=apk SCENARIO=existing sh "$tmp/test.sh"
+test -e "$tmp/result"
+rm "$tmp/result"
+for problem in mismatch extra; do
+    if PM=apk SCENARIO=$problem sh "$tmp/test.sh"; then exit 1; fi
+    test ! -e "$tmp/result"
+done
+if PM=apk SCENARIO=changed sh "$tmp/test.sh"; then exit 1; fi
+test -e "$tmp/result"
+rm "$tmp/result"
 if PM=none sh "$tmp/test.sh"; then exit 1; fi
 printf 'bad!' | dd of="$tmp/test.sh" bs=8192 seek=1 conv=notrunc 2>/dev/null
 if PM=apk sh "$tmp/test.sh"; then exit 1; fi

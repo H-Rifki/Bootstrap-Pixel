@@ -44,13 +44,62 @@ dd if="$0" bs=8192 skip="$((offset + blocks))" count=1 2>/dev/null | dd bs=1 cou
 actual=$(sha256sum "$package")
 [ "${actual%% *}" = "$digest" ] || fail "Checksum mismatch. Copy the full installer again in binary mode."
 echo 'Package checksum OK.'
+apk_db_flags() {
+    awk '/^P:/{p=substr($0,3)} /^f:.*[fs]/{print p,$0}' "$db" | sort
+}
+only_previous() {
+    # Require exactly the known error summary and no new diagnostic.
+    grep -q "^$count errors*;" "$1" &&
+        ! grep -Eq 'ERROR:|[Ff]ailed|[Cc]onflict|[Dd]enied|[Nn]o space' "$1"
+}
+previous=0
 if [ "$pm" = apk ]; then
     echo 'Unsigned local APK. Network downloads disabled for this transaction.'
-    apk add --no-network --allow-untrusted --simulate "$package" || fail "APK simulation failed."
+    rc=0
+    apk add --no-network --allow-untrusted --simulate "$package" >"$work/plan" 2>&1 || rc=$?
+    cat "$work/plan"
+    if [ "$rc" != 0 ]; then
+        db=
+        for path in /lib/apk/db/installed /usr/lib/apk/db/installed; do
+            if [ -s "$path" ]; then db=$path; break; fi
+        done
+        [ -n "$db" ] || fail "Cannot verify the APK database. Nothing installed."
+        apk_db_flags > "$work/before"
+        count=$(awk 'END{print NR}' "$work/before")
+        echo "Existing APK file or script flags: $count"
+        cat "$work/before"
+        [ "$count" -gt 0 ] && only_previous "$work/plan" ||
+            fail "Simulation errors do not match existing flags. Nothing installed."
+        if grep -Eq '^(luci-base|luci-theme-bootstrap|luci-theme-bootstrap-pixel|ucode|apk-tools|libuci|uci|rpcd|uhttpd|busybox) ' "$work/before"; then
+            fail "A required component has APK errors. Check the listed packages first."
+        fi
+        grep -Eq '^\(1/1\) Installing luci-theme-bootstrap-pixel \([^)]+\)$' "$work/plan" ||
+            fail "Expected only a new Bootstrap Pixel installation."
+        baseline=0
+        apk add --no-network --simulate luci-base >"$work/base" 2>&1 || baseline=$?
+        cat "$work/base"
+        [ "$baseline" = "$rc" ] && only_previous "$work/base" &&
+            ! grep -Eq '^\([0-9]+/' "$work/base" ||
+            fail "Baseline differs. Nothing installed."
+        previous=1
+        echo 'Confirmed unchanged pre-existing APK errors. Only Bootstrap Pixel will be added.'
+    fi
 fi
 if [ "${1:-}" = --check ]; then echo 'Preflight completed. Nothing installed.'; exit 0; fi
 if [ "$pm" = apk ]; then
-    apk add --no-network --allow-untrusted "$package"
+    status=0
+    apk add --no-network --allow-untrusted "$package" >"$work/install" 2>&1 || status=$?
+    cat "$work/install"
+    if [ "$previous" = 1 ]; then
+        apk_db_flags > "$work/after"
+        [ "$status" = "$rc" ] && only_previous "$work/install" &&
+            [ "$(cat "$work/before")" = "$(cat "$work/after")" ] ||
+            fail "APK result changed. Inspect the log before retrying."
+        echo "Warning: $count existing APK errors remain."
+    elif [ "$status" != 0 ]; then
+        fail "APK installation reported errors. Inspect the log."
+    fi
+    uses_apk luci-theme-bootstrap-pixel || fail "APK did not register the theme."
 else
     opkg install "$package"
 fi

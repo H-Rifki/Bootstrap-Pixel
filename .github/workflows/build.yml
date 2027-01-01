@@ -17,10 +17,17 @@ jobs:
           python3 scripts/preview.py
       - name: Build unsigned OpenWrt APK
         run: docker run --rm -v "$PWD:/work" -w /work alpine:3.23 sh scripts/build-apk.sh
+      - name: Bundle and test the SSH installer
+        run: |
+          python3 scripts/bundle.py
+          sh tests/installer.sh
+          docker run --rm --network none -v "$PWD:/work:ro" -w /work alpine:3.23 sh tests/apk.sh
+          (cd dist && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: Bootstrap-Pixel
           path: |
+            dist/Bootstrap-Pixel-SSH.sh
             dist/*.apk
             dist/*.ipk
             dist/*.html

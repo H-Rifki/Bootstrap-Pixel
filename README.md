@@ -23,17 +23,40 @@ Images are resized locally to a maximum dimension of 1600 pixels. A compressed c
 
 Select **Hornet Logo** to switch back while keeping the custom image. **Remove Image** deletes the saved copy when you save. Turn off **Show background** to hide the artwork without changing the header logo. Panel transparency works independently.
 
-## Install
+## Install over SSH
 
-This version targets ucode LuCI based on the OpenWrt 25.12 Bootstrap templates. It is not compatible with Lua LuCI on OpenWrt 19.07. Check the LuCI version and package manager first. Keep luci-base and luci-theme-bootstrap installed. Have SSH access for recovery. This is a theme package, not a firmware image.
+Download the **Bootstrap-Pixel** artifact from the [latest successful main build](https://github.com/H-Rifki/Bootstrap-Pixel/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess). Sign in with repository access. Unzip on your phone or computer and copy only **Bootstrap-Pixel-SSH.sh** to **/tmp/** on the router using SCP or a file manager. Transfer it as a binary file. Do not paste its contents or open it in a text editor.
 
-Only on a compatible **opkg** build, copy the IPK to /tmp and run over SSH
+Connect as root. Run this optional check first.
 
 ```sh
-opkg install /tmp/luci-theme-bootstrap-pixel_1.0.0-1_all.ipk
+sh /tmp/Bootstrap-Pixel-SSH.sh --check
 ```
 
-On **apk** builds use the OpenWrt APK build instead. Do not rename the IPK. The APK build script produces an unsigned package for review and signing by the firmware maintainer.
+To install, run
+
+```sh
+sh /tmp/Bootstrap-Pixel-SSH.sh
+```
+
+The installer checks which package database owns luci-base, verifies the selected package against its embedded SHA-256 and uses the matching command. No download from the router is needed. Use only a trusted build. The embedded checksum detects corruption. It does not authenticate the installer.
+
+| Firmware | Package | Command used |
+| --- | --- | --- |
+| apk | OpenWrt APK | `apk add --no-network --allow-untrusted` with the local package |
+| opkg | IPK | `opkg install` with the local package |
+
+The APK is unsigned. The installer limits the unsigned package option to the offline APK operation and simulates it first. It never changes repository keys or package manager settings. The opkg preflight checks the files and prerequisites only.
+
+**Requirements** — ucode LuCI compatible with the 25.12 Bootstrap templates, luci-base and stock luci-theme-bootstrap installed, enough temporary space for the installer and one package (about 7 MiB combined), and space for the installed files. Legacy Lua LuCI such as OpenWrt 19.07 is unsupported. Package manager detection alone cannot guarantee compatibility with a vendor fork.
+
+If you see `opkg: not found`, do not rename the IPK or install another package manager. Check the firmware over SSH with
+
+```sh
+command -v apk
+command -v opkg
+cat /etc/openwrt_release
+```
 
 Installation preserves the selected theme and sets English when the LuCI language was automatic or unset. Select **System → System → Language and Style → Design → BootstrapPixel** and save. Open the palette button in the header after signing in. To revert, select Bootstrap before uninstalling. For SSH recovery with stock Bootstrap installed, run
 
@@ -57,6 +80,8 @@ For an additional APK build with Docker, run
 
 ```sh
 docker run --rm -v "$PWD:/work" -w /work alpine:3.23 sh scripts/build-apk.sh
+python3 scripts/bundle.py
+sh tests/installer.sh
 ```
 
 The GitHub Actions workflow runs on pushes to main or manual dispatch. The Node tests use a simulated browser. Test on a spare router before deployment. See NOTICE and the bundled font licenses for attribution.

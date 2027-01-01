@@ -1,0 +1,7 @@
+#!/bin/sh
+# Register the theme. Keep the current selection until the user chooses it.
+uci -q get luci.main >/dev/null || exit 1
+uci -q get luci.themes >/dev/null || uci set luci.themes=internal
+uci set luci.themes.BootstrapPixel=/luci-static/bootstrap-pixel
+case "$(uci -q get luci.main.lang)" in ''|auto) uci set luci.main.lang=en;; esac
+uci commit luci

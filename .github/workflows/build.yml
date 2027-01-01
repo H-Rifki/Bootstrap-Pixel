@@ -1,0 +1,28 @@
+name: Bootstrap Pixel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and build IPK
+        run: |
+          node tests/settings.cjs
+          python3 scripts/build.py
+          python3 scripts/preview.py
+      - name: Build unsigned OpenWrt APK
+        run: docker run --rm -v "$PWD:/work" -w /work alpine:3.23 sh scripts/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bootstrap-Pixel
+          path: |
+            dist/*.apk
+            dist/*.ipk
+            dist/*.html
+            dist/SHA256SUMS
+          if-no-files-found: error

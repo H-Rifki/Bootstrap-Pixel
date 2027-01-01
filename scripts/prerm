@@ -1,0 +1,12 @@
+#!/bin/sh
+[ -z "$IPKG_INSTROOT" ] || exit 0
+[ "$1" != upgrade ] || exit 0
+if [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/bootstrap-pixel ]; then
+    test -s /usr/share/ucode/luci/template/themes/bootstrap/header.ut || {
+        echo 'Select another installed LuCI theme before removal.' >&2; exit 1;
+    }
+    uci set luci.main.mediaurlbase=/luci-static/bootstrap || exit 1
+fi
+uci -q delete luci.themes.BootstrapPixel || :
+uci commit luci
+rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*.json

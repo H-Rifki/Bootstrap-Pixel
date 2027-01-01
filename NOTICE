@@ -1,0 +1,10 @@
+Bootstrap Pixel
+Derived from OpenWrt LuCI luci-theme-bootstrap (openwrt-25.12), Apache License 2.0.
+https://github.com/openwrt/luci/tree/openwrt-25.12/themes/luci-theme-bootstrap
+Copyright 2008 Steven Barth, 2012 David Menting, 2008-2022 Jo-Philipp Wich,
+2012 Nut & Bolt, 2011 Twitter, Inc. and the LuCI contributors.
+Header, footer, authentication template and menu references adapted for Bootstrap Pixel.
+Fonts are stored locally in WOFF format. See root/usr/share/bootstrap-pixel/licenses.
+Ubuntu font copyright Canonical Ltd. Open Sans digitized data copyright 2010-2011 Google Corporation.
+Hornet emblem supplied by the project owner, prepared with a transparent background.
+The theme license does not grant additional rights to the Hornet brand.

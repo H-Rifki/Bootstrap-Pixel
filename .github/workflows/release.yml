@@ -1,0 +1,38 @@
+name: Publish Bootstrap Pixel v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'H-Rifki/Bootstrap-Pixel' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested distribution and reproduce the bundle
+        run: |
+          set -eu
+          node tests/settings.cjs
+          python3 scripts/build.py
+          python3 scripts/preview.py
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/H-Rifki/Bootstrap-Pixel-Installer/430bae5e70e5803aeaa2009ef63f7e32a550bda6/Bootstrap-Pixel-SSH.sh -o original
+          echo '31788e292236483f033ca460aff851878d391b84aaad612a6b9414002981af38  original' | sha256sum -c -
+          tail -c +8193 original > payload
+          head -c 2266750 payload > dist/luci-theme-bootstrap-pixel-1.0.0-r1.apk
+          python3 scripts/bundle.py
+          cmp original dist/Bootstrap-Pixel-SSH.sh
+          sh tests/installer.sh
+          cd dist
+          sha256sum *.html >> SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Bootstrap Pixel v1.0.0" --notes-file docs/release-1.0.0.md dist/*.apk dist/*.ipk dist/*.sh dist/*.html dist/SHA256SUMS

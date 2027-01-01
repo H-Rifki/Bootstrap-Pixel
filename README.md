@@ -1,5 +1,7 @@
 # Bootstrap Pixel
 
+[Download v1.0.0](https://github.com/H-Rifki/Bootstrap-Pixel/releases/tag/v1.0.0) · [Install over SSH](#install-over-ssh) · [Preview](#appearance)
+
 A LuCI theme for HornetWrt based on OpenWrt Bootstrap (25.12 branch). It keeps the Bootstrap layout, navigation and login flow. The interface and installation instructions are in English.
 
 ## Appearance
@@ -32,7 +34,7 @@ For direct installation, paste the following block into a root SSH session. The 
 set -e
 f=$(mktemp /tmp/pixel.XXXXXX)
 trap 'rm -f "$f"' EXIT
-url=https://raw.githubusercontent.com/H-Rifki/Bootstrap-Pixel-Installer/main/Bootstrap-Pixel-SSH.sh
+url=https://raw.githubusercontent.com/H-Rifki/Bootstrap-Pixel-Installer/430bae5e70e5803aeaa2009ef63f7e32a550bda6/Bootstrap-Pixel-SSH.sh
 if command -v wget >/dev/null; then
   wget -O "$f" "$url"
 else
@@ -45,7 +47,7 @@ sh "$f"
 
 ### Offline installation
 
-Download the **Bootstrap-Pixel** artifact from the [latest successful main build](https://github.com/H-Rifki/Bootstrap-Pixel/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess). Sign in with repository access. Unzip on your phone or computer and copy only **Bootstrap-Pixel-SSH.sh** to **/tmp/** on the router using SCP or a file manager. Transfer it as a binary file. Do not paste its contents or open it in a text editor.
+Download **Bootstrap-Pixel-SSH.sh** from [GitHub Releases](https://github.com/H-Rifki/Bootstrap-Pixel/releases/tag/v1.0.0) and copy it to **/tmp/** on the router using SCP or a file manager. Transfer it as a binary file. Do not paste its contents or open it in a text editor.
 
 Connect as root. Run this optional check first.
 
